@@ -21,7 +21,7 @@ class FlashlightMqttManager {
   final MqttMessageCallback onMessage;
 
   static const String broker = 'broker.hivemq.com';
-  static const int port = 8884;
+  static const int port = 8883;
 
   MqttServerClient? _client;
   StreamSubscription<List<MqttReceivedMessage<MqttMessage>>>? _subscription;
@@ -50,15 +50,6 @@ class FlashlightMqttManager {
     client.resubscribeOnAutoReconnect = true;
     client.logging(on: false);
 
-    client.onConnected = () {
-      client.subscribe(topic, MqttQos.atLeastOnce);
-    };
-
-    client.onDisconnected = () {
-      _subscription?.cancel();
-      _subscription = null;
-    };
-
     client.connectionMessage = MqttConnectMessage()
         .withClientIdentifier(client.clientIdentifier)
         .startClean()
@@ -74,6 +65,8 @@ class FlashlightMqttManager {
       }
 
       _client = client;
+
+      client.subscribe(topic, MqttQos.atLeastOnce);
 
       _subscription = client.updates?.listen((events) {
         for (final event in events) {
@@ -92,7 +85,6 @@ class FlashlightMqttManager {
         }
       });
 
-      client.subscribe(topic, MqttQos.atLeastOnce);
       return true;
     } catch (_) {
       client.disconnect();
