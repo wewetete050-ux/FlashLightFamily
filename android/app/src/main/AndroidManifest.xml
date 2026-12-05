@@ -21,7 +21,7 @@
     <application
         android:label="FlashlightFamily"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@android:drawable/ic_lock_idle_lock">
 
         <activity
             android:name=".MainActivity"
@@ -48,15 +48,6 @@
             android:foregroundServiceType="camera" />
 
         <receiver
-            android:name=".BootReceiver"
-            android:enabled="true"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-            </intent-filter>
-        </receiver>
-
-        <receiver
             android:name=".FlashlightDeviceAdminReceiver"
             android:label="FlashlightFamily Device Admin"
             android:permission="android.permission.BIND_DEVICE_ADMIN"
@@ -75,4 +66,3 @@
 
     </application>
 </manifest>
-          
