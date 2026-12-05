@@ -41,7 +41,21 @@ jobs:
               echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
             } >> "$GITHUB_ENV"
           else
-            echo "No keystore secret configured — falling back to debug signing."
+            echo "No keystore secret configured — generating debug keystore for fallback signing."
+            mkdir -p "$HOME/.config/.android" "$HOME/.android"
+            KEYSTORE="$HOME/.config/.android/debug.keystore"
+            if [ ! -f "$KEYSTORE" ]; then
+              keytool -genkeypair -v \
+                -keystore "$KEYSTORE" \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+              cp "$KEYSTORE" "$HOME/.android/debug.keystore"
+            fi
           fi
 
       - name: Make Gradle launcher executable
