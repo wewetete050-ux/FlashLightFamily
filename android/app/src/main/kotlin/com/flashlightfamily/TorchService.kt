@@ -7,12 +7,12 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.hardware.camera2.CameraManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.content.pm.ServiceInfo
 
 class TorchService : Service() {
 
@@ -45,11 +45,15 @@ class TorchService : Service() {
     override fun onCreate() {
         super.onCreate()
 
-        cameraManager = getSystemService(Context.CAMERA_SERVICE) as CameraManager
+        cameraManager =
+            getSystemService(Context.CAMERA_SERVICE) as CameraManager
 
         cameraId = cameraManager.cameraIdList.firstOrNull { id ->
             cameraManager.getCameraCharacteristics(id)
-                .get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+                .get(
+                    android.hardware.camera2.CameraCharacteristics
+                        .FLASH_INFO_AVAILABLE
+                ) == true
         }
 
         createNotificationChannel()
@@ -60,7 +64,12 @@ class TorchService : Service() {
         flags: Int,
         startId: Int
     ): Int {
-        startTorchForeground()
+        try {
+            startTorchForeground()
+        } catch (_: Exception) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
 
         when (intent?.action) {
             ACTION_TURN_ON -> {
@@ -76,8 +85,10 @@ class TorchService : Service() {
             }
 
             ACTION_START_BLINK -> {
-                blinkInterval = (intent.getIntExtra("interval", 400))
+                blinkInterval = intent
+                    .getIntExtra("interval", 400)
                     .coerceIn(200, 800)
+
                 startBlinking()
             }
 
@@ -91,7 +102,11 @@ class TorchService : Service() {
     }
 
     private fun startTorchForeground() {
-        val notification = Notification.Builder(this, CHANNEL_ID)
+        val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(this, CHANNEL_ID)
+        } else {
+            Notification.Builder(this)
+        }
             .setContentTitle("FlashlightFamily")
             .setContentText("Layanan kontrol senter sedang aktif")
             .setSmallIcon(android.R.drawable.ic_lock_idle_charging)
@@ -117,9 +132,8 @@ class TorchService : Service() {
                 NotificationManager.IMPORTANCE_LOW
             )
 
-            val manager = getSystemService(
-                NotificationManager::class.java
-            )
+            val manager =
+                getSystemService(NotificationManager::class.java)
 
             manager.createNotificationChannel(channel)
         }
