@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">FAMILY X SPY</string>
+    <string name="device_admin_description">Izinkan FAMILY X SPY mengunci layar hanya saat perintah lock yang disepakati diterima.</string>
+</resources>
