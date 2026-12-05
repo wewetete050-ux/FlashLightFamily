@@ -25,9 +25,7 @@ class _ParentScreenState extends State<ParentScreen> {
       TextEditingController(text: 'LAYAR DIKUNCI');
 
   final TextEditingController _descriptionController =
-      TextEditingController(
-    text: 'Perangkat sedang dikunci.',
-  );
+      TextEditingController(text: 'Perangkat sedang diminta untuk berhenti sejenak.');
 
   final TextEditingController _reminderController =
       TextEditingController();
@@ -90,6 +88,12 @@ class _ParentScreenState extends State<ParentScreen> {
   }
 
   void _sendLock() {
+    if (_nameController.text.trim().isEmpty ||
+        _titleController.text.trim().isEmpty) {
+      _showMessage('Nama dan judul harus diisi.');
+      return;
+    }
+
     _sendCommand(
       'lock',
       extra: {
@@ -150,12 +154,15 @@ class _ParentScreenState extends State<ParentScreen> {
   ) {
     return SizedBox(
       width: double.infinity,
-      child: OutlinedButton.icon(
-        onPressed: action,
-        icon: Icon(icon),
-        label: Text(label),
-        style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(vertical: 15),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: OutlinedButton.icon(
+          onPressed: action,
+          icon: Icon(icon),
+          label: Text(label),
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(vertical: 15),
+          ),
         ),
       ),
     );
@@ -227,7 +234,7 @@ class _ParentScreenState extends State<ParentScreen> {
                 Icons.stop_circle_outlined,
                 () => _sendCommand('blink_stop'),
               ),
-              _sectionTitle('Pengaturan Tampilan Kunci'),
+              _sectionTitle('Pengaturan Tampilan Jeda'),
               TextField(
                 controller: _nameController,
                 decoration: const InputDecoration(
@@ -239,7 +246,7 @@ class _ParentScreenState extends State<ParentScreen> {
               TextField(
                 controller: _titleController,
                 decoration: const InputDecoration(
-                  labelText: 'Judul layar kunci',
+                  labelText: 'Judul layar',
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -248,18 +255,18 @@ class _ParentScreenState extends State<ParentScreen> {
                 controller: _descriptionController,
                 maxLines: 3,
                 decoration: const InputDecoration(
-                  labelText: 'Deskripsi layar kunci',
+                  labelText: 'Deskripsi',
                   border: OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 12),
               _actionButton(
-                'Kirim Permintaan Kunci',
-                Icons.lock_outline,
+                'Kirim Permintaan Jeda',
+                Icons.pause_circle_outline,
                 _sendLock,
               ),
               _actionButton(
-                'Kirim Perintah Buka Kunci',
+                'Hentikan Permintaan Jeda',
                 Icons.lock_open,
                 () => _sendCommand('unlock'),
               ),
@@ -279,6 +286,13 @@ class _ParentScreenState extends State<ParentScreen> {
                 Icons.notifications_active,
                 _sendReminder,
               ),
+              _sectionTitle('Permintaan Foto'),
+              _actionButton(
+                'Minta Anak Mengambil Foto',
+                Icons.camera_alt,
+                () => _sendCommand('minta_foto'),
+              ),
+              const SizedBox(height: 20),
             ],
           ),
         ),
