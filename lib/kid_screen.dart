@@ -1,9 +1,11 @@
 
+import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 
+import 'camera_request.dart';
 import 'mqtt_manager.dart';
-import 'torch_service.dart';
 import 'reminder_screen.dart';
+import 'torch_service.dart';
 
 class KidScreen extends StatefulWidget {
   const KidScreen({
@@ -23,8 +25,13 @@ class _KidScreenState extends State<KidScreen> {
   bool _connected = false;
   bool _torchOn = false;
   bool _blinking = false;
+  bool _parentNoticeVisible = false;
+
   String _status = 'Belum terhubung';
   String _lastMessage = 'Belum ada pesan';
+  String _lockTitle = 'LAYAR DIKUNCI';
+  String _lockDescription = 'Perangkat sedang diminta untuk berhenti sejenak.';
+  String _lockName = 'Orang tua';
 
   @override
   void initState() {
@@ -69,13 +76,25 @@ class _KidScreenState extends State<KidScreen> {
         break;
       case 'lock':
         setState(() {
-          _status = 'Permintaan kunci diterima';
+          _parentNoticeVisible = true;
+          _lockTitle =
+              message['title']?.toString() ?? 'LAYAR DIKUNCI';
+          _lockDescription =
+              message['description']?.toString() ??
+              message['message']?.toString() ??
+              'Perangkat sedang diminta untuk berhenti sejenak.';
+          _lockName = message['name']?.toString() ?? 'Orang tua';
+          _status = 'Permintaan jeda diterima';
         });
         break;
       case 'unlock':
         setState(() {
-          _status = 'Perintah buka kunci diterima';
+          _parentNoticeVisible = false;
+          _status = 'Permintaan jeda dihentikan';
         });
+        break;
+      case 'minta_foto':
+        _openCameraRequest();
         break;
     }
   }
@@ -107,31 +126,34 @@ class _KidScreenState extends State<KidScreen> {
   }
 
   Future<void> _turnOn() async {
-    await _stopBlink();
+    await TorchService.stopBlink();
     final result = await TorchService.turnOn();
 
     if (!mounted) return;
 
     setState(() {
       _torchOn = result;
+      _blinking = false;
       _status = result ? 'Senter menyala' : 'Senter gagal dinyalakan';
     });
   }
 
   Future<void> _turnOff() async {
-    await _stopBlink();
+    await TorchService.stopBlink();
     final result = await TorchService.turnOff();
 
     if (!mounted) return;
 
     setState(() {
       _torchOn = false;
+      _blinking = false;
       _status = result ? 'Senter mati' : 'Senter gagal dimatikan';
     });
   }
 
   Future<void> _startBlink(int interval) async {
-    final safeInterval = interval.clamp(200, 800);
+    final safeInterval = interval.clamp(200, 800).toInt();
+
     final result = await TorchService.startBlink(
       interval: safeInterval,
     );
@@ -140,7 +162,10 @@ class _KidScreenState extends State<KidScreen> {
 
     setState(() {
       _blinking = result;
-      _status = result ? 'Mode kelap-kelip aktif' : 'Gagal memulai kelap-kelip';
+      _torchOn = false;
+      _status = result
+          ? 'Mode kelap-kelip aktif'
+          : 'Gagal memulai kelap-kelip';
     });
   }
 
@@ -151,6 +176,7 @@ class _KidScreenState extends State<KidScreen> {
 
     setState(() {
       _blinking = false;
+      _status = 'Kelap-kelip dihentikan';
     });
   }
 
@@ -162,6 +188,28 @@ class _KidScreenState extends State<KidScreen> {
           message: message,
           onDismiss: () {
             Navigator.of(context).pop();
+          },
+        ),
+      ),
+    );
+  }
+
+  void _openCameraRequest() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CameraRequestScreen(
+          onPhotoTaken: (XFile photo) async {
+            if (!mounted) return;
+
+            Navigator.of(context).pop();
+
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Foto berhasil diambil. Foto belum dikirim.',
+                ),
+              ),
+            );
           },
         ),
       ),
@@ -187,6 +235,51 @@ class _KidScreenState extends State<KidScreen> {
           padding: const EdgeInsets.all(22),
           child: Column(
             children: [
+              if (_parentNoticeVisible)
+                Card(
+                  color: Colors.orange.withOpacity(0.15),
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      children: [
+                        const Icon(
+                          Icons.pause_circle_outline,
+                          size: 55,
+                          color: Colors.orange,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          _lockTitle,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Oleh $_lockName',
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _lockDescription,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'Ini adalah pemberitahuan jeda. '
+                          'Kamu tetap dapat menggunakan tombol navigasi perangkat.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               const Icon(
                 Icons.flashlight_on_rounded,
                 size: 90,
@@ -254,7 +347,9 @@ class _KidScreenState extends State<KidScreen> {
                     _blinking ? Icons.stop : Icons.bolt,
                   ),
                   label: Text(
-                    _blinking ? 'HENTIKAN KELAP-KELIP' : 'MODE KELAP-KELIP',
+                    _blinking
+                        ? 'HENTIKAN KELAP-KELIP'
+                        : 'MODE KELAP-KELIP',
                   ),
                 ),
               ),
